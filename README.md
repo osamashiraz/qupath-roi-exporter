@@ -196,6 +196,18 @@ Then run the script as below:
 
 See `examples/batch_example.sh` for looping this over multiple samples.
 
+
+![Input OME TIFF](examples/sample_data/sample_data.ome.tif)
+
+![Input OME TIFF](examples/sample_data/roi_crops/sample_data_annotation_0_20x.png)
+
+![Input OME TIFF](examples/sample_data/roi_crops/sample_data_annotation_0_80x.png)
+
+![Input OME TIFF](examples/sample_data/roi_crops/sample_data_annotation_1_20x.png)
+
+![Input OME TIFF](examples/sample_data/roi_crops/sample_data_annotation_1_80x.png)
+
+
 ## Troubleshooting
 
 - **"QuPath executable not found"** — set `QUPATH_EXE` (see above) or pass
