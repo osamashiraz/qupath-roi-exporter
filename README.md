@@ -202,22 +202,22 @@ See `examples/batch_example.sh` for looping this over multiple samples.
 <table>
   <tr>
     <td align="center">
-      <img src="examples/sample_data/roi_crops/sample_data_annotation_0_20x.png" width="300" alt="0 20x"><br>
-      <b>ROI 0 (20x)</b>
+      <img src="examples/sample_data/roi_crops/sample_data_annotation_0_40x.png" width="300" alt="0 20x"><br>
+      <b>ROI 0 (40x)</b>
     </td>
     <td align="center">
-      <img src="examples/sample_data/roi_crops/sample_data_annotation_0_80x.png" width="300" alt="0 80x"><br>
-      <b>ROI 0 (80x)</b>
+      <img src="examples/sample_data/roi_crops/sample_data_annotation_0_100x.png" width="300" alt="0 80x"><br>
+      <b>ROI 0 (100x)</b>
     </td>
   </tr>
   <tr>
     <td align="center">
-      <img src="examples/sample_data/roi_crops/sample_data_annotation_1_20x.png" width="300" alt="1 20x"><br>
-      <b>ROI 1 (20x)</b>
+      <img src="examples/sample_data/roi_crops/sample_data_annotation_1_40x.png" width="300" alt="1 20x"><br>
+      <b>ROI 1 (40x)</b>
     </td>
     <td align="center">
-      <img src="examples/sample_data/roi_crops/sample_data_annotation_1_80x.png" width="300" alt="1 80x"><br>
-      <b>ROI 1 (80x)</b>
+      <img src="examples/sample_data/roi_crops/sample_data_annotation_1_100x.png" width="300" alt="1 80x"><br>
+      <b>ROI 1 (100x)</b>
     </td>
   </tr>
 </table>
