@@ -187,6 +187,13 @@ your QuPath install and path setup both work.
     --draw-boundary true
 ```
 
+### If QUPATH_EXE is not linked to qupath path
+Then run the script as below:
+
+```bash
+./bin/run_export.sh <ome_tiff> <geojson> <output_dir> --qupath <path> [options]
+```
+
 See `examples/batch_example.sh` for looping this over multiple samples.
 
 ## Troubleshooting
