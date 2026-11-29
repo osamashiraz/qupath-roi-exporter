@@ -1,0 +1,28 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck bin/*.sh examples/*.sh tests/*.sh
+  qupath:
+    runs-on: ubuntu-latest
+    env:
+      QUPATH_VERSION: "0.7.0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install QuPath
+        run: |
+          curl -fsSL -o qupath.tar.xz \
+            "https://github.com/qupath/qupath/releases/download/v${QUPATH_VERSION}/QuPath-v${QUPATH_VERSION}-Linux.tar.xz"
+          mkdir -p "$HOME/QuPath"
+          tar -xJf qupath.tar.xz -C "$HOME/QuPath" --strip-components=1
+          chmod +x "$HOME/QuPath/bin/QuPath"
+          echo "QUPATH_EXE=$HOME/QuPath/bin/QuPath" >> "$GITHUB_ENV"
+      - name: Run tests
+        run: xvfb-run -a tests/run_tests.sh
