@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use qupath-roi-exporter, please cite it as below, and cite QuPath (Bankhead et al. 2017), which it runs on."
+title: "qupath-roi-exporter: multi-resolution export of annotated regions from whole-slide images with QuPath"
+type: software
+authors:
+  - family-names: Shah
+    given-names: Osama Shiraz
+    orcid: "https://orcid.org/0000-0003-4756-4535"
+version: 0.1.0
+date-released: 2026-11-29
+license: MIT
+repository-code: "https://github.com/osamashiraz/qupath-roi-exporter"
+keywords:
+  - qupath
+  - whole-slide image
+  - digital pathology
+  - histology
+  - ome-tiff
+references:
+  - type: article
+    title: "QuPath: Open source software for digital pathology image analysis"
+    authors:
+      - family-names: Bankhead
+        given-names: Peter
+    journal: Scientific Reports
+    year: 2017
+    volume: 7
+    start: 16878
+    doi: 10.1038/s41598-017-17204-5

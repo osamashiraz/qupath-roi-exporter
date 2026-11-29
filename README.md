@@ -116,7 +116,7 @@ to run an export (not for `--help`).
 ## Installation of this tool
 
 ```bash
-git clone https://github.com/<your-org>/qupath-roi-exporter.git
+git clone https://github.com/osamashiraz/qupath-roi-exporter.git
 cd qupath-roi-exporter
 chmod +x bin/run_export.sh examples/*.sh
 ```
