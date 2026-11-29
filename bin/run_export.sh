@@ -14,7 +14,7 @@
 #   --roi-mode <original|circle>       (default: circle)
 #   --radius <microns>                 (default: 250.0)      [only used if --roi-mode circle]
 #   --crop-mode <annotation|fixed_fov> (default: fixed_fov)
-#   --magnifications <csv>             (default: 10,20,40,60,100,200)
+#   --magnifications <csv>             (default: 10,20,40)  [finer than the scan = upsampled]
 #   --format <png|tif|jpg>             (default: png)
 #   --jpeg-quality <0.0-1.0>           (default: 0.95)        [only used if --format jpg]
 #   --tiff-compression <LZW|Deflate|NONE> (default: LZW)      [only used if --format tif]
@@ -23,7 +23,7 @@
 #   --boundary-width <pixels>          (default: 3.0)
 #   --add-scale-bar <true|false>       (default: true)
 #   --scale-bar-position <bottom-left|bottom-right> (default: bottom-right)
-#   --boundary-color <hex>             (default: #FFFF00, yellow)
+#   --boundary-color <hex>             (default: #FFFF00, yellow; 6 hex digits)
 #   --add-circle-to-hierarchy <true|false> (default: false)
 #   --allow-upsampling <true|false>    (default: true)  [false skips magnifications finer than the scan]
 #   --scale-bar-font-size <pixels>     (default: 4.5% of crop width)
@@ -54,7 +54,7 @@
 #
 set -euo pipefail
 
-VERSION="0.1.1"
+VERSION="0.1.2"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PACKAGE_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -63,7 +63,7 @@ PACKAGE_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 ROI_MODE="circle"
 RADIUS="250.0"
 CROP_MODE="fixed_fov"
-MAGNIFICATIONS="10,20,40,60,100,200"
+MAGNIFICATIONS="10,20,40"
 FORMAT="png"
 JPEG_QUALITY="0.95"
 TIFF_COMPRESSION="LZW"
@@ -120,7 +120,8 @@ find_qupath_auto() {
             done < <(find "/c/Program Files" -maxdepth 3 -iname "QuPath.exe" -print0 2>/dev/null)
             ;;
     esac
-    for c in "${candidates[@]}"; do
+    # ${arr[@]+...} keeps macOS's bash 3.2 quiet under `set -u` when the list is empty
+    for c in ${candidates[@]+"${candidates[@]}"}; do
         if [ -x "$c" ]; then
             echo "$c"
             return 0
@@ -155,9 +156,13 @@ check_choice() {   # check_choice <flag> <value> <allowed...>
     exit 1
 }
 
-check_number() {   # check_number <flag> <value>
-    if ! [[ "$2" =~ ^[0-9]*\.?[0-9]+$ ]]; then
-        echo "ERROR: $1 must be a positive number (got '$2')." >&2
+check_number() {   # check_number <flag> <value> [max]  -- a number > 0 (and <= max if given)
+    if ! [[ "$2" =~ ^[0-9]*\.?[0-9]+$ ]] || ! awk -v v="$2" 'BEGIN { exit !(v > 0) }'; then
+        echo "ERROR: $1 must be a number greater than 0 (got '$2')." >&2
+        exit 1
+    fi
+    if [ -n "${3:-}" ] && ! awk -v v="$2" -v m="$3" 'BEGIN { exit !(v <= m) }'; then
+        echo "ERROR: $1 must be at most $3 (got '$2')." >&2
         exit 1
     fi
 }
@@ -223,7 +228,7 @@ for pair in "--draw-boundary:$DRAW_BOUNDARY" "--add-scale-bar:$ADD_SCALE_BAR" \
 done
 check_number --radius "$RADIUS"
 check_number --boundary-width "$BOUNDARY_WIDTH"
-check_number --jpeg-quality "$JPEG_QUALITY"
+check_number --jpeg-quality "$JPEG_QUALITY" 1
 check_number --mpp-reference "$MPP_REFERENCE"
 check_number --fov-reference "$FOV_REFERENCE"
 for pair in "--scale-bar-font-size:$SCALE_BAR_FONT_SIZE" "--scale-bar-margin:$SCALE_BAR_MARGIN" \
@@ -236,6 +241,12 @@ if ! [[ "$PNG_COMPRESSION_LEVEL" =~ ^[0-9]$ ]]; then
 fi
 if ! [[ "$MAGNIFICATIONS" =~ ^[0-9.]+(,[0-9.]+)*$ ]]; then
     echo "ERROR: --magnifications must be comma-separated numbers, e.g. 10,20,40 (got '$MAGNIFICATIONS')." >&2
+    exit 1
+fi
+IFS=',' read -r -a _mags <<< "$MAGNIFICATIONS"
+for m in "${_mags[@]}"; do check_number --magnifications "$m"; done
+if ! [[ "$BOUNDARY_COLOR" =~ ^#?[0-9A-Fa-f]{6}$ ]]; then
+    echo "ERROR: --boundary-color must be a hex colour such as #FFFF00 (got '$BOUNDARY_COLOR')." >&2
     exit 1
 fi
 

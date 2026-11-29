@@ -20,6 +20,6 @@ SAMPLE_DIR="${SCRIPT_DIR}/sample_data"
     "${SAMPLE_DIR}/annotations.geojson" \
     "${SAMPLE_DIR}/roi_crops" \
     --roi-mode circle \
-    --radius 100 \
+    --radius 90 \
     --magnifications 40,100 \
     --format png

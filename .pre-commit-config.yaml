@@ -1,0 +1,16 @@
+# pip install pre-commit && pre-commit install
+# Pin `rev:` to the current release of each hook (`pre-commit autoupdate`).
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files   # data never in git (the sample image is 2 MB)
+        args: [--maxkb=2500]
+      - id: detect-private-key
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.10.0.1
+    hooks:
+      - id: shellcheck

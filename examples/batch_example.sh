@@ -2,7 +2,7 @@
 #
 # batch_example.sh — example of running run_export.sh across multiple samples.
 #
-# Replace the placeholder paths below with your own data locations, or adapt
+# Not runnable as is: replace the placeholder paths below with your own data locations, or adapt
 # the loop to read sample folders from a text file. This assumes each sample
 # folder holds an "H&E" subfolder with one *.ome.tif file and an "Annotations"
 # subfolder with annotation.geojson. A sample that fails is reported and the
@@ -34,10 +34,9 @@ for root in "${SAMPLE_ROOTS[@]}"; do
 
     if ! "$RUN_EXPORT" "${tiffs[0]}" "$geojson" "$output_dir" \
         --roi-mode circle \
-        --radius 300 \
-        --magnifications 20,40 \
-        --format jpg \
-        --jpeg-quality 0.95 \
+        --radius 200 \
+        --magnifications 10,20,40 \
+        --format png \
         --draw-boundary true; then
         failed+=("$root")
     fi

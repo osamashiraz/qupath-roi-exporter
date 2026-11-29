@@ -6,7 +6,7 @@ authors:
   - family-names: Shah
     given-names: Osama Shiraz
     orcid: "https://orcid.org/0000-0003-4756-4535"
-version: 0.1.1
+version: 0.1.2
 date-released: 2026-11-29
 doi: 10.5281/zenodo.24663570
 license: MIT
@@ -21,9 +21,32 @@ references:
   - type: article
     title: "QuPath: Open source software for digital pathology image analysis"
     authors:
-      - family-names: Bankhead
-        given-names: Peter
-      - name: "et al."
+      - family-names: "Bankhead"
+        given-names: "Peter"
+      - family-names: "Loughrey"
+        given-names: "Maurice B."
+      - family-names: "Fernández"
+        given-names: "José A."
+      - family-names: "Dombrowski"
+        given-names: "Yvonne"
+      - family-names: "McArt"
+        given-names: "Darragh G."
+      - family-names: "Dunne"
+        given-names: "Philip D."
+      - family-names: "McQuaid"
+        given-names: "Stephen"
+      - family-names: "Gray"
+        given-names: "Ronan T."
+      - family-names: "Murray"
+        given-names: "Liam J."
+      - family-names: "Coleman"
+        given-names: "Helen G."
+      - family-names: "James"
+        given-names: "Jacqueline A."
+      - family-names: "Salto-Tellez"
+        given-names: "Manuel"
+      - family-names: "Hamilton"
+        given-names: "Peter W."
     journal: Scientific Reports
     year: 2017
     volume: 7

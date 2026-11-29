@@ -5,21 +5,25 @@ on:
   pull_request:
 jobs:
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: shellcheck
         run: shellcheck bin/*.sh examples/*.sh tests/*.sh
   qupath:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       QUPATH_VERSION: "0.7.0"
+      # SHA-256 of QuPath-v0.7.0-Linux.tar.xz, as listed by GitHub for the qupath/qupath v0.7.0 release
+      QUPATH_SHA256: "165e27a0731d58ba039e9d0d34a54acf896bb92e81922370df295cb85418ce53"
+      REQUIRE_QUPATH: "1"
     steps:
       - uses: actions/checkout@v4
       - name: Install QuPath
         run: |
           curl -fsSL -o qupath.tar.xz \
             "https://github.com/qupath/qupath/releases/download/v${QUPATH_VERSION}/QuPath-v${QUPATH_VERSION}-Linux.tar.xz"
+          echo "${QUPATH_SHA256}  qupath.tar.xz" | sha256sum -c -
           mkdir -p "$HOME/QuPath"
           tar -xJf qupath.tar.xz -C "$HOME/QuPath" --strip-components=1
           chmod +x "$HOME/QuPath/bin/QuPath"

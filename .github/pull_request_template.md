@@ -1,0 +1,6 @@
+- [ ] Closes #
+- [ ] Tests added (`tests/run_tests.sh`), or not needed because:
+- [ ] Changelog entry added, or not needed because:
+- [ ] Public data only (no patient, sample or unpublished data, no local paths)
+- [ ] AI coding tool used: <!-- "none", or the tool and model -->
+- [ ] If one was used, a person has reviewed, understood and tested every changed line

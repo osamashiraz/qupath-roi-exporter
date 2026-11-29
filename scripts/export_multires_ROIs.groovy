@@ -1,28 +1,34 @@
 /**
- * export_multires_ROIs.groovy  (qupath-roi-exporter 0.1.1)
+ * export_multires_ROIs.groovy  (qupath-roi-exporter 0.1.2)
  *
  * For the CURRENTLY OPEN image in QuPath:
  *   1. Imports annotation polygons from a matching GeoJSON file
  *   2. Optionally replaces each annotation's shape with a new circular ROI
  *      of a fixed radius, centred on the original annotation's centroid
  *   3. Exports a crop for each (possibly re-shaped) annotation at every
- *      requested magnification-equivalent (default 10,20,40,60,100,200),
- *      optionally with the ROI boundary and a scale bar drawn on it
+ *      requested magnification-equivalent (default 10,20,40), optionally
+ *      with the ROI boundary and a scale bar drawn into the pixels
  *   4. Writes <image>_manifest.csv next to the crops: one row per crop with
- *      its pixel size, field of view, position and scale-bar length
+ *      its pixel size, field of view, position, drawing settings, output
+ *      format and the QuPath and tool versions
  *
  * "Magnification" here means a pixel size: MPP(mag) = mppReferenceConstant / mag
- * (0.25 um/px at 40x by default). It is not an optical magnification. When the
- * requested pixel size is smaller than the scan's own pixel size, the crop is
- * enlarged by interpolation and shows no extra detail; the script warns, and
- * `-a allowUpsampling=false` skips those crops instead.
+ * (0.25 um/px at 40x by default). It is not an optical magnification, and
+ * resolution is limited by the original scan. When the requested pixel size
+ * is smaller than the scan's own pixel size, the crop is enlarged by
+ * interpolation and holds no extra detail: the script warns, adds
+ * "_upsampled" to the file name, and `-a allowUpsampling=false` skips those
+ * crops instead.
  *
  * ---- ROI SHAPE (roiMode) ----
  *   'original' - use the annotation's own imported shape as-is
  *   'circle'   - ignore the original shape; build a new circle of radius
  *                `radiusMicrons` centred on the original centroid. Useful
- *                for standardising region size/shape across annotations
- *                regardless of how the original polygon was drawn.
+ *                for standardising region size/shape across annotations.
+ *                The circle is NOT the drawn region: it can include
+ *                unannotated tissue. If the circle is wider than the crop
+ *                (fixed_fov at high magnification) its outline is cut off;
+ *                the script warns and the manifest says so.
  *
  * ---- CROP MODE (cropMode) ----
  *   'annotation' - crop = the (possibly re-shaped) ROI's own bounding box.
@@ -30,9 +36,9 @@
  *                  that same area - it will NOT look "more zoomed in".
  *   'fixed_fov'  - crop = a fixed physical square (in microns) centred on
  *                  the ROI's centroid, sized per magnification as
- *                  fovReferenceConstant / mag. This gives a true zoom
- *                  difference between magnifications, like changing the
- *                  objective on a microscope.
+ *                  fovReferenceConstant / mag. Higher magnifications show a
+ *                  smaller area, which mimics the framing of a microscope
+ *                  view; it does not add optical detail beyond the scan.
  *
  * Run headless via bin/run_export.sh, or in the QuPath GUI via
  * Automate > Script editor (with the target image open). Only the
@@ -56,7 +62,7 @@ import javax.imageio.ImageWriteParam
 import javax.imageio.IIOImage
 import javax.imageio.stream.FileImageOutputStream
 
-def TOOL_VERSION = '0.1.1'
+def TOOL_VERSION = '0.1.2'
 
 // ---------------- CLI ARGUMENT PARSING ----------------
 // `QuPath script <this file> -i <image> -a key=value ...` puts one "key=value"
@@ -87,7 +93,15 @@ def parseBool = { String name, value ->
     v == 'true'
 }
 def parseNumber = { String name, value ->
-    try { return value as Double } catch (Exception e) { fail("${name} must be a number (got '${value}')") }
+    Double v
+    try { v = value as Double } catch (Exception e) { fail("${name} must be a number (got '${value}')") }
+    if (v.isNaN() || v.isInfinite()) fail("${name} must be a finite number (got '${value}')")
+    v
+}
+def parsePositive = { String name, value ->
+    def v = parseNumber(name, value)
+    if (!(v > 0)) fail("${name} must be greater than 0 (got '${value}')")
+    v
 }
 
 // ---------------- USER SETTINGS ----------------
@@ -97,8 +111,7 @@ def outputDir   = getArg('output', "/path/to/output_folder")
 
 // ---- ROI shape ----
 def roiMode = checkChoice('roiMode', getArg('roiMode', 'circle'), ['original', 'circle'])
-def radiusMicrons = parseNumber('radiusMicrons', getArg('radiusMicrons', '250.0'))
-if (radiusMicrons <= 0) fail("radiusMicrons must be > 0 (got ${radiusMicrons})")
+def radiusMicrons = parsePositive('radiusMicrons', getArg('radiusMicrons', '250.0'))
 def addCircleToHierarchy = parseBool('addCircleToHierarchy', getArg('addCircleToHierarchy', 'false'))
 
 // ---- Crop mode ----
@@ -106,7 +119,7 @@ def cropMode = checkChoice('cropMode', getArg('cropMode', 'fixed_fov'), ['annota
 
 // Which magnifications to export, e.g. "-a magnifications=10,40".
 // MPP and FOV come from the formulas below, so any positive value works.
-def requestedMags = getArg('magnifications', '10,20,40,60,100,200').split(',')
+def requestedMags = getArg('magnifications', '10,20,40').split(',')
     .collect { it.trim() }.findAll { it }
     .collect { m ->
         def v = parseNumber('magnifications', m)
@@ -118,8 +131,8 @@ if (requestedMags.isEmpty()) fail("magnifications is empty")
 
 // MPP(mag) = mppReferenceConstant / mag   -> 0.25 um/px at 40x by default
 // FOV(mag) = fovReferenceConstant / mag   -> 500 um field of view at 40x by default
-def mppReferenceConstant = parseNumber('mppReferenceConstant', getArg('mppReferenceConstant', '10.0'))
-def fovReferenceConstant = parseNumber('fovReferenceConstant', getArg('fovReferenceConstant', '20000.0'))
+def mppReferenceConstant = parsePositive('mppReferenceConstant', getArg('mppReferenceConstant', '10.0'))
+def fovReferenceConstant = parsePositive('fovReferenceConstant', getArg('fovReferenceConstant', '20000.0'))
 def allowUpsampling = parseBool('allowUpsampling', getArg('allowUpsampling', 'true'))
 
 def targetMPP  = requestedMags.collectEntries { mag -> [mag, mppReferenceConstant / mag] }
@@ -130,8 +143,9 @@ def imageFormat = checkChoice('format', getArg('format', 'png').toLowerCase(), [
 def jpegQuality = parseNumber('jpegQuality', getArg('jpegQuality', '0.95'))          // 0.0-1.0, jpg only
 if (jpegQuality < 0 || jpegQuality > 1) fail("jpegQuality must be between 0 and 1 (got ${jpegQuality})")
 def tiffCompression = checkChoice('tiffCompression', getArg('tiffCompression', 'LZW'), ['LZW', 'Deflate', 'NONE'])
-def pngCompressionLevel = parseNumber('pngCompressionLevel', getArg('pngCompressionLevel', '6')) as Integer  // 0-9, lossless
-if (pngCompressionLevel < 0 || pngCompressionLevel > 9) fail("pngCompressionLevel must be 0-9 (got ${pngCompressionLevel})")
+def pngLevelArg = getArg('pngCompressionLevel', '6').toString()
+if (!(pngLevelArg ==~ /[0-9]/)) fail("pngCompressionLevel must be a whole number 0-9 (got '${pngLevelArg}')")
+def pngCompressionLevel = pngLevelArg as Integer   // 0-9, lossless
 
 // ---- Boundary overlay ----
 def drawBoundary    = parseBool('drawBoundary', getArg('drawBoundary', 'true'))
@@ -139,7 +153,7 @@ def boundaryColorHex = getArg('boundaryColor', '#FFFF00')   // yellow
 def boundaryColor
 try { boundaryColor = Color.decode(boundaryColorHex.startsWith('#') ? boundaryColorHex : '#' + boundaryColorHex) }
 catch (Exception e) { fail("boundaryColor must be a hex colour such as #FFFF00 (got '${boundaryColorHex}')") }
-def boundaryWidthPx = parseNumber('boundaryWidthPx', getArg('boundaryWidthPx', '3.0'))
+def boundaryWidthPx = parsePositive('boundaryWidthPx', getArg('boundaryWidthPx', '3.0'))
 
 // ---- Scale bar ----
 // Font size, margin and thickness default to a fraction of the crop width,
@@ -148,19 +162,23 @@ def boundaryWidthPx = parseNumber('boundaryWidthPx', getArg('boundaryWidthPx', '
 def addScaleBar         = parseBool('addScaleBar', getArg('addScaleBar', 'true'))
 def scaleBarPosition    = checkChoice('scaleBarPosition', getArg('scaleBarPosition', 'bottom-right'), ['bottom-left', 'bottom-right'])
 def scaleBarColor       = new Color(255, 255, 255)   // white bar + label, with a black outline
-def scaleBarMaxFraction = parseNumber('scaleBarMaxFraction', getArg('scaleBarMaxFraction', '0.25'))  // bar length cap, fraction of width
+def scaleBarMaxFraction = parsePositive('scaleBarMaxFraction', getArg('scaleBarMaxFraction', '0.25'))  // bar length cap, fraction of width
+if (scaleBarMaxFraction > 1) fail("scaleBarMaxFraction must be at most 1 (got ${scaleBarMaxFraction})")
 def scaleBarMarginArg    = getArg('scaleBarMarginPx', null)
 def scaleBarThicknessArg = getArg('scaleBarThicknessPx', null)
 def scaleBarFontSizeArg  = getArg('scaleBarFontSize', null)
-def scaleBarMarginPx    = scaleBarMarginArg    != null ? parseNumber('scaleBarMarginPx', scaleBarMarginArg) : null
-def scaleBarThicknessPx = scaleBarThicknessArg != null ? parseNumber('scaleBarThicknessPx', scaleBarThicknessArg) : null
-def scaleBarFontSize    = scaleBarFontSizeArg  != null ? parseNumber('scaleBarFontSize', scaleBarFontSizeArg) : null
+def scaleBarMarginPx    = scaleBarMarginArg    != null ? parsePositive('scaleBarMarginPx', scaleBarMarginArg) : null
+def scaleBarThicknessPx = scaleBarThicknessArg != null ? parsePositive('scaleBarThicknessPx', scaleBarThicknessArg) : null
+def scaleBarFontSize    = scaleBarFontSizeArg  != null ? parsePositive('scaleBarFontSize', scaleBarFontSizeArg) : null
 // -------------------------------------------------
 
 def imageData = getCurrentImageData()
 if (imageData == null) fail("no image is open (headless: pass the image with -i)")
 def server = imageData.getServer()
 def hierarchy = imageData.getHierarchy()
+def qupathVersion = 'unknown'
+try { qupathVersion = qupath.lib.common.GeneralTools.getVersion() ?: 'unknown' } catch (Throwable e) { }
+def sourceImageName = server.getMetadata().getName()
 
 // 1. Import GeoJSON annotations into the current image
 def gsonFile = new File(geojsonPath)
@@ -196,7 +214,15 @@ if (currentMPP == null || currentMPP.isNaN()) {
          "Set the pixel size in QuPath (Image tab > double-click pixel size) and re-save the image.")
 }
 def nativeMag = mppReferenceConstant / currentMPP
-println "Native pixel size: ${currentMPP} um/px (about ${String.format('%.0f', nativeMag)}x on this tool's scale)"
+def pc = server.getPixelCalibration()
+println "Native pixel size: ${currentMPP} um/px (close to ${String.format('%.0f', nativeMag)}x on this tool's scale, " +
+        "where ${mppReferenceConstant / 40} um/px is called 40x)"
+if (pc.getPixelWidthMicrons() > 0 && pc.getPixelHeightMicrons() > 0 &&
+        Math.abs(pc.getPixelWidthMicrons() - pc.getPixelHeightMicrons()) / currentMPP > 0.01) {
+    println "WARNING: pixels are not square (${pc.getPixelWidthMicrons()} x ${pc.getPixelHeightMicrons()} um); " +
+            "this tool uses their average, so scale bars are off by up to " +
+            "${String.format('%.1f', 100 * Math.abs(pc.getPixelWidthMicrons() - pc.getPixelHeightMicrons()) / (2 * currentMPP))}% in one direction."
+}
 println "ROI mode: ${roiMode}   Crop mode: ${cropMode}"
 
 // Magnifications finer than the scan are interpolated, not real detail
@@ -204,8 +230,8 @@ def upsampledMags = requestedMags.findAll { mag -> targetMPP[mag] < currentMPP -
 if (!upsampledMags.isEmpty()) {
     if (allowUpsampling) {
         println "WARNING: ${upsampledMags.collect { it + 'x' }.join(', ')} ask for smaller pixels than the scan has " +
-                "(${currentMPP} um/px). Those crops are enlarged by interpolation and show no extra detail. " +
-                "Pass allowUpsampling=false to skip them."
+                "(${currentMPP} um/px). Those crops are enlarged by interpolation and hold no extra detail; " +
+                "their file names end in _upsampled. Pass allowUpsampling=false to skip them."
     } else {
         println "Skipping ${upsampledMags.collect { it + 'x' }.join(', ')}: finer than the scan's pixel size (allowUpsampling=false)."
         requestedMags = requestedMags - upsampledMags
@@ -272,7 +298,9 @@ def drawScaleBar = { g2d, imgWidthPx, imgHeightPx, outputMPP ->
     double fontSize = scaleBarFontSize    != null ? scaleBarFontSize    : Math.max(10d, ref * 0.045)
 
     double maxBarUm = imgWidthPx * scaleBarMaxFraction * outputMPP
-    double barLengthUm = niceLengthsUm.find { it <= maxBarUm } ?: niceLengthsUm.last()
+    def nice = niceLengthsUm.find { it <= maxBarUm }
+    if (nice == null) return null   // crop too small for a 1 um bar: draw none (noted in the manifest)
+    double barLengthUm = nice
     double barLengthPx = barLengthUm / outputMPP
 
     double x0 = (scaleBarPosition == 'bottom-left') ? margin : (imgWidthPx - margin - barLengthPx)
@@ -303,9 +331,12 @@ def drawScaleBar = { g2d, imgWidthPx, imgHeightPx, outputMPP ->
 
 // 5. Export each imported annotation at each requested magnification
 println "Exporting ${annotations.size()} annotations at: ${requestedMags.collect { it + 'x' }.join(', ')}"
+def formatSetting = imageFormat == 'jpg' ? "jpeg_quality=${jpegQuality}" :
+                    imageFormat == 'tif' ? "tiff_compression=${tiffCompression}" : "png_level=${pngCompressionLevel} (lossless)"
 
 def manifestRows = []
 def nFailed = 0
+def nClipped = 0
 def usedLabels = [] as Set
 
 annotations.eachWithIndex { annotation, idx ->
@@ -325,7 +356,12 @@ annotations.eachWithIndex { annotation, idx ->
         ((annotation.getPathClass() != null ? annotation.getPathClass().toString() : "annotation") + "_${idx}")
     label = label.replaceAll("[^a-zA-Z0-9_-]", "_")
     // Two annotations with the same name would overwrite each other's files
-    if (usedLabels.contains(label)) label = "${label}_${idx}"
+    if (usedLabels.contains(label)) {
+        def base = label
+        int k = idx
+        while (usedLabels.contains("${base}_${k}".toString())) k++
+        label = "${base}_${k}".toString()
+    }
     usedLabels << label
 
     requestedMags.each { mag ->
@@ -351,11 +387,30 @@ annotations.eachWithIndex { annotation, idx ->
                 exportRoi.getZ(), exportRoi.getT()
             )
         } else {
-            request = RegionRequest.createInstance(server.getPath(), downsample, exportRoi)
+            // Pad the ROI's box by half the outline width (in scan pixels) so the drawn line is not cut off
+            double pad = drawBoundary ? Math.ceil(boundaryWidthPx / 2.0 * downsample) + 1 : 0
+            double x0 = Math.max(0, Math.floor(exportRoi.getBoundsX() - pad))
+            double y0 = Math.max(0, Math.floor(exportRoi.getBoundsY() - pad))
+            double x1 = Math.min(server.getWidth(), Math.ceil(exportRoi.getBoundsX() + exportRoi.getBoundsWidth() + pad))
+            double y1 = Math.min(server.getHeight(), Math.ceil(exportRoi.getBoundsY() + exportRoi.getBoundsHeight() + pad))
+            request = RegionRequest.createInstance(server.getPath(), downsample,
+                (int) x0, (int) y0, (int) (x1 - x0), (int) (y1 - y0), exportRoi.getZ(), exportRoi.getT())
         }
 
-        def fileName = "${imageName}_${label}_${mag}x.${imageFormat}"
+        def upsampled = downsample < 1 - 1e-9
+        def fileName = "${imageName}_${label}_${mag}x${upsampled ? '_upsampled' : ''}.${imageFormat}"
         def outputPath = buildFilePath(outputDir, fileName)
+
+        // Is the whole ROI outline (including half the drawn line width) inside the crop?
+        double halfLine = drawBoundary ? boundaryWidthPx / 2.0 * downsample : 0
+        def outlineInCrop = exportRoi.getBoundsX() - halfLine >= request.getX() - 0.5 &&
+                exportRoi.getBoundsY() - halfLine >= request.getY() - 0.5 &&
+                exportRoi.getBoundsX() + exportRoi.getBoundsWidth() + halfLine <= request.getX() + request.getWidth() + 0.5 &&
+                exportRoi.getBoundsY() + exportRoi.getBoundsHeight() + halfLine <= request.getY() + request.getHeight() + 0.5
+        if (!outlineInCrop) {
+            note = (note ? note + '; ' : '') + 'ROI outline cut off by the crop edge'
+            nClipped++
+        }
 
         try {
             def img = server.readRegion(request)
@@ -377,12 +432,12 @@ annotations.eachWithIndex { annotation, idx ->
 
                 if (addScaleBar) {
                     barUm = drawScaleBar(g2d, img.getWidth(), img.getHeight(), currentMPP * request.getDownsample())
+                    if (barUm == null) note = (note ? note + '; ' : '') + 'crop too small for a scale bar; none drawn'
                 }
                 g2d.dispose()
             }
 
             writeImageWithQuality(img, outputPath, imageFormat)
-            def upsampled = downsample < 1 - 1e-9
             println "  wrote ${fileName}  (downsample=${downsample.round(3)}, " +
                     "FOV=${cropMode == 'fixed_fov' ? fovMicrons[mag] + 'um' : 'ROI bbox'}, roi=${roiMode}" +
                     "${upsampled ? ', UPSAMPLED' : ''}${note ? ', ' + note : ''})"
@@ -400,7 +455,15 @@ annotations.eachWithIndex { annotation, idx ->
                 request.getX(), request.getY(), request.getWidth(), request.getHeight(),
                 img.getWidth(), img.getHeight(),
                 String.format('%.1f', exportRoi.getCentroidX()), String.format('%.1f', exportRoi.getCentroidY()),
-                barUm != null ? (int) barUm : '',
+                barUm != null ? (barUm == Math.rint(barUm) ? String.valueOf((long) barUm) : String.valueOf(barUm)) : '',
+                outlineInCrop,
+                drawBoundary, drawBoundary ? String.format('#%06X', boundaryColor.getRGB() & 0xFFFFFF) : '',
+                drawBoundary ? boundaryWidthPx : '',
+                addScaleBar ? scaleBarPosition : '',
+                imageFormat, formatSetting,
+                mppReferenceConstant, fovReferenceConstant,
+                exportRoi.getZ(), exportRoi.getT(),
+                sourceImageName, qupathVersion,
                 note, TOOL_VERSION
             ]
         } catch (Exception e) {
@@ -419,7 +482,9 @@ def header = ['file', 'annotation', 'magnification', 'output_um_per_px', 'native
               'upsampled', 'crop_mode', 'roi_mode', 'circle_radius_um', 'fov_width_um', 'fov_height_um',
               'region_x_px', 'region_y_px', 'region_width_px', 'region_height_px',
               'output_width_px', 'output_height_px', 'roi_centroid_x_px', 'roi_centroid_y_px',
-              'scale_bar_um', 'note', 'tool_version']
+              'scale_bar_um', 'roi_outline_in_crop', 'boundary_drawn', 'boundary_color', 'boundary_width_px',
+              'scale_bar_position', 'format', 'format_setting', 'mpp_reference', 'fov_reference', 'z', 't',
+              'source_image', 'qupath_version', 'note', 'tool_version']
 def csvCell = { v ->
     def s = v == null ? '' : v.toString()
     (s.contains(',') || s.contains('"')) ? '"' + s.replace('"', '""') + '"' : s
@@ -427,6 +492,11 @@ def csvCell = { v ->
 def manifestFile = new File(buildFilePath(outputDir, "${imageName}_manifest.csv"))
 manifestFile.text = ([header] + manifestRows).collect { row -> row.collect(csvCell).join(',') }.join('\n') + '\n'
 println "Wrote ${manifestFile.getName()} (${manifestRows.size()} crops)"
+if (nClipped > 0) {
+    println "WARNING: in ${nClipped} crop(s) the ROI outline is cut off by the crop edge (roi_outline_in_crop = false). " +
+            (roiMode == 'circle' ? "The circle is wider than the field of view: use a smaller --radius, or --roi-mode original." :
+                                   "The annotation is larger than the field of view or near the image edge.")
+}
 
 if (nFailed > 0) {
     throw new RuntimeException("qupath-roi-exporter: ${nFailed} crop(s) failed; see the FAILED lines above")

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation and examples
+    url: https://github.com/osamashiraz/qupath-roi-exporter#readme
+    about: Install, quick start, what "magnification" means here, limitations.
