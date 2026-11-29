@@ -1,7 +1,6 @@
 # QuPath ROI Exporter
 
-[![DOI](https://zenodo.org/badge/github/1477053721.svg)](https://doi.org/10.5281/zenodo.24663559)
-
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24663559.svg)](https://doi.org/10.5281/zenodo.24663559)
 
 Command-line tool for cropping multi-resolution regions of interest (ROIs) out of whole-slide OME-TIFF images using [QuPath](https://qupath.github.io/). Given an H&E OME-TIFF and a matching GeoJSON annotation file, it exports crops around each annotation at whatever magnifications you specify (e.g. 10x, 20x, 40x, 60x, 100x, 200x), with optional ROI boundary overlays and scale bars.
 
