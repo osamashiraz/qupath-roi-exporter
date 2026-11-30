@@ -3,7 +3,7 @@
 [![tests](https://github.com/osamashiraz/qupath-roi-exporter/actions/workflows/tests.yml/badge.svg)](https://github.com/osamashiraz/qupath-roi-exporter/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24663570.svg)](https://doi.org/10.5281/zenodo.24663570)
 
-Command-line tool for cropping multi-resolution regions of interest (ROIs) out of whole-slide OME-TIFF images using [QuPath](https://qupath.github.io/). Given an H&E OME-TIFF and a matching GeoJSON annotation file, it exports crops around each annotation at the magnifications you specify (10x, 20x and 40x by default), with optional ROI boundary overlays and scale bars. Each run also writes a manifest CSV with the pixel size, field of view, position, drawing settings and software versions of every crop, which covers most of what a figure legend or methods section needs (see [For figures](#for-figures)).
+Command-line tool for cropping multi-resolution regions of interest (ROIs) out of whole-slide OME-TIFF images using [QuPath](https://qupath.github.io/). Given a whole-slide OME-TIFF (H&E, other stains or immunofluorescence; tested on H&E, see [Limitations](#limitations)) and a matching GeoJSON annotation file, it exports crops around each annotation at the magnifications you specify (10x, 20x and 40x by default), with optional ROI boundary overlays and scale bars. Each run also writes a manifest CSV with the pixel size, field of view, position, drawing settings and software versions of every crop, which covers most of what a figure legend or methods section needs (see [For figures](#for-figures)).
 
 "Magnification" here is a pixel size, not an optical magnification. By this tool's convention 40x means 0.25 µm per pixel and 10x means 1 µm per pixel. Resolution is limited by the original scan: a crop finer than the scan is enlarged and holds no extra detail (see [What "magnification" means here](#what-magnification-means-here)).
 
@@ -17,7 +17,7 @@ Command-line tool for cropping multi-resolution regions of interest (ROIs) out o
   resolves the QuPath executable, and invokes QuPath's headless `script`
   command.
 - `scripts/export_multires_ROIs.groovy` — the QuPath script that does the
-  actual work: imports the GeoJSON annotations, optionally re-shapes them
+  work: imports the GeoJSON annotations, optionally re-shapes them
   into fixed-radius circles, and exports crops at each requested
   magnification.
 - `examples/single_file_example.sh` — runs the exporter on a single
@@ -180,7 +180,7 @@ tests/run_tests.sh
 
 | Argument     | Description                                                 |
 | ------------ | ----------------------------------------------------------- |
-| `ome_tiff`   | Path to the H&E OME-TIFF file                               |
+| `ome_tiff`   | Path to the OME-TIFF file                                   |
 | `geojson`    | Path to the matching GeoJSON annotation file                |
 | `output_dir` | Directory to write exported crops into (created if missing) |
 

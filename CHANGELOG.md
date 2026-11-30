@@ -2,8 +2,7 @@
 
 ## 0.1.2 — 2026-11-29
 
-Fixes from an independent review of 0.1.1 (a repository audit, a clean-clone run, a cell-biology read and a code
-review). 43 end-to-end tests (`tests/run_tests.sh`), run on GitHub Actions with QuPath 0.7.0 on Linux.
+Fixes from an independent review of 0.1.1. 43 end-to-end tests (`tests/run_tests.sh`), run on GitHub Actions with QuPath 0.7.0 on Linux.
 
 - Default magnifications are now `10,20,40` (were `10,20,40,60,100,200`): above the scan's own pixel size a crop is only
   enlarged, and most H&E scans are about 40x.
