@@ -1,5 +1,5 @@
 /**
- * export_multires_ROIs.groovy  (qupath-roi-exporter 0.1.2)
+ * export_multires_ROIs.groovy  (qupath-roi-exporter 0.1.3)
  *
  * For the CURRENTLY OPEN image in QuPath:
  *   1. Imports annotation polygons from a matching GeoJSON file
@@ -62,7 +62,7 @@ import javax.imageio.ImageWriteParam
 import javax.imageio.IIOImage
 import javax.imageio.stream.FileImageOutputStream
 
-def TOOL_VERSION = '0.1.2'
+def TOOL_VERSION = '0.1.3'
 
 // ---------------- CLI ARGUMENT PARSING ----------------
 // `QuPath script <this file> -i <image> -a key=value ...` puts one "key=value"

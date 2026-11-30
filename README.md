@@ -388,7 +388,7 @@ scan and are softer; the yellow circle (90 µm radius) fits inside the
 
 ## How to cite
 
-Shah O. S. (2026). *qupath-roi-exporter: multi-resolution export of annotated regions from whole-slide images with QuPath* (version 0.1.2). Zenodo. https://doi.org/10.5281/zenodo.24663570
+Shah O. S. (2026). *qupath-roi-exporter: multi-resolution export of annotated regions from whole-slide images with QuPath* (version 0.1.3). Zenodo. https://doi.org/10.5281/zenodo.24663570
 
 This DOI always points to the latest version; version 0.1.0 itself is https://doi.org/10.5281/zenodo.24663571.
 

@@ -54,7 +54,7 @@
 #
 set -euo pipefail
 
-VERSION="0.1.2"
+VERSION="0.1.3"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PACKAGE_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"

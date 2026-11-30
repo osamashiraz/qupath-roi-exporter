@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3 — 2026-11-29
+
+Documentation only; no change to the tool or its output.
+
+- The README states that the tool takes any whole-slide OME-TIFF (H&E, other stains or immunofluorescence), tested on H&E;
+  the input table and limitations match.
+- Wording trimmed; the changelog and CONTRIBUTING no longer narrate the review process.
+
 ## 0.1.2 — 2026-11-29
 
 Fixes from an independent review of 0.1.1. 43 end-to-end tests (`tests/run_tests.sh`), run on GitHub Actions with QuPath 0.7.0 on Linux.
